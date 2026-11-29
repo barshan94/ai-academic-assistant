@@ -53,11 +53,41 @@ select
   now() - interval '70 minutes' + n * interval '1 second'
 from generate_series(10, 19) as n;
 
+-- Older exhausted stale leases must not fill the bounded candidate window
+-- ahead of queued/failed work that still has retry budget.
+insert into public.documents (id, owner_id, file_name, mime_type, file_size_bytes, status, created_at)
+select
+  ('23000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
+  '13000000-0000-4000-8000-000000000001',
+  'stale-backlog-' || n || '.pdf',
+  'application/pdf',
+  1024,
+  'processing',
+  now() - interval '80 minutes' + n * interval '1 second'
+from generate_series(20, 29) as n;
+
+insert into public.processing_jobs (
+  id, owner_id, document_id, stage, status, attempt_count, max_attempts,
+  idempotency_key, started_at, created_at
+)
+select
+  ('33000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
+  '13000000-0000-4000-8000-000000000001',
+  ('23000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
+  'ocr',
+  'running',
+  3,
+  3,
+  'worker-queue-stale-backlog-' || n,
+  now() - interval '30 minutes',
+  now() - interval '80 minutes' + n * interval '1 second'
+from generate_series(20, 29) as n;
+
 set local role service_role;
 
 select is(
-  (select count(*)::integer from public.list_claimable_document_jobs(now() - interval '15 minutes', 10)),
-  3,
+  (select count(*)::integer from public.list_claimable_document_jobs(now() - interval '15 minutes', 50)),
+  13,
   'worker queue returns only retryable failed, queued and stale running jobs'
 );
 
@@ -87,11 +117,10 @@ select ok(
 );
 
 select is(
-  (select array_agg(jobs.status order by source.created_at)::text
-   from public.list_claimable_document_jobs(now() - interval '15 minutes', 10) as jobs
-   join public.processing_jobs as source on source.id = jobs.id),
-  '{failed,queued,running}',
-  'eligible jobs are returned oldest first'
+  (select array_agg(jobs.status order by jobs.ordinality)::text
+   from public.list_claimable_document_jobs(now() - interval '15 minutes', 2) with ordinality as jobs),
+  '{failed,queued}',
+  'retryable jobs are returned before older exhausted stale leases'
 );
 
 select is(
