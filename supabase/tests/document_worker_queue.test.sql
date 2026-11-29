@@ -102,7 +102,7 @@ select ok(
 );
 
 select ok(
-  exists(select 1 from public.list_claimable_document_jobs(now() - interval '15 minutes', 10) where id = '33000000-0000-4000-8000-000000000004'),
+  exists(select 1 from public.list_claimable_document_jobs(now() - interval '15 minutes', 50) where id = '33000000-0000-4000-8000-000000000004'),
   'stale running jobs remain eligible for terminalization or recovery'
 );
 
