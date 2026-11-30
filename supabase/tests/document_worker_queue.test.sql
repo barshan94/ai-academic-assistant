@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(14);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values ('13000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'worker-queue@example.test', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now());
@@ -66,6 +66,18 @@ select
   now() - interval '80 minutes' + n * interval '1 second'
 from generate_series(20, 29) as n;
 
+-- A stale running job with retry budget must remain in the retryable priority tier.
+insert into public.documents (id, owner_id, file_name, mime_type, file_size_bytes, status, created_at)
+values (
+  '23000000-0000-4000-8000-000000000030',
+  '13000000-0000-4000-8000-000000000001',
+  'stale-retryable.pdf',
+  'application/pdf',
+  1024,
+  'processing',
+  now() - interval '35 minutes'
+);
+
 insert into public.processing_jobs (
   id, owner_id, document_id, stage, status, attempt_count, max_attempts,
   idempotency_key, started_at, created_at
@@ -83,11 +95,28 @@ select
   now() - interval '80 minutes' + n * interval '1 second'
 from generate_series(20, 29) as n;
 
+insert into public.processing_jobs (
+  id, owner_id, document_id, stage, status, attempt_count, max_attempts,
+  idempotency_key, started_at, created_at
+)
+values (
+  '33000000-0000-4000-8000-000000000030',
+  '13000000-0000-4000-8000-000000000001',
+  '23000000-0000-4000-8000-000000000030',
+  'ocr',
+  'running',
+  1,
+  3,
+  'worker-queue-stale-retryable',
+  now() - interval '30 minutes',
+  now() - interval '35 minutes'
+);
+
 set local role service_role;
 
 select is(
   (select count(*)::integer from public.list_claimable_document_jobs(now() - interval '15 minutes', 50)),
-  13,
+  14,
   'worker queue returns only retryable failed, queued and stale running jobs'
 );
 
@@ -107,6 +136,16 @@ select ok(
 );
 
 select ok(
+  exists(select 1 from public.list_claimable_document_jobs(now() - interval '15 minutes', 10) where id = '33000000-0000-4000-8000-000000000030'),
+  'stale running jobs with retry budget remain in the retryable candidate tier'
+);
+
+select ok(
+  not exists(select 1 from public.list_claimable_document_jobs(now() - interval '15 minutes', 10) where id = '33000000-0000-4000-8000-000000000004'),
+  'exhausted stale jobs stay behind retryable jobs in the bounded candidate page'
+);
+
+select ok(
   not exists(select 1 from public.list_claimable_document_jobs(now() - interval '15 minutes', 10) where id = '33000000-0000-4000-8000-000000000001'),
   'exhausted failed jobs are excluded so they cannot starve the queue'
 );
@@ -118,8 +157,8 @@ select ok(
 
 select is(
   (select array_agg(jobs.status order by jobs.ordinality)::text
-   from public.list_claimable_document_jobs(now() - interval '15 minutes', 2) with ordinality as jobs),
-  '{failed,queued}',
+   from public.list_claimable_document_jobs(now() - interval '15 minutes', 3) with ordinality as jobs),
+  '{failed,queued,running}',
   'retryable jobs are returned before older exhausted stale leases'
 );
 
@@ -133,7 +172,14 @@ select throws_ok(
   $$select * from public.list_claimable_document_jobs(now(), 0)$$,
   'P0001',
   'Document worker candidate query parameters are invalid',
-  'worker candidate query rejects an invalid result limit'
+  'worker candidate query rejects an invalid lower result limit'
+);
+
+select throws_ok(
+  $$select * from public.list_claimable_document_jobs(now(), 51)$$,
+  'P0001',
+  'Document worker candidate query parameters are invalid',
+  'worker candidate query rejects a result limit above 50'
 );
 
 reset role;
