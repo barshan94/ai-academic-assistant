@@ -44,12 +44,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request. Check the question and options." }, { status: 400 });
   }
 
+  // Credentials alone must never enable provider calls. Keep this exact opt-in
+  // check before question reads and quota consumption so zero-cost mode fails closed.
+  if (process.env.AI_ENABLED !== "true") {
+    return NextResponse.json({
+      error: "AI generation is disabled. No provider request was made.",
+      code: "AI_DISABLED",
+    }, { status: 503 });
+  }
+
   const apiKey = process.env.AI_API_KEY;
   const model = process.env.AI_MODEL;
   const endpoint = process.env.AI_BASE_URL;
   if (!apiKey || !model || !endpoint) {
     return NextResponse.json({
-      error: "AI provider is not configured. Add a compatible provider's AI_BASE_URL, AI_API_KEY and AI_MODEL to the server environment. Use a provider with a free quota; this app does not enable paid inference automatically.",
+      error: "AI provider is not configured. Add a compatible provider's AI_BASE_URL, AI_API_KEY and AI_MODEL to the server environment only after approving provider use and its cost.",
       code: "AI_PROVIDER_NOT_CONFIGURED",
     }, { status: 503 });
   }
