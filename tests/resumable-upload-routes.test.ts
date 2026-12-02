@@ -166,6 +166,20 @@ describe("resumable upload route security boundaries", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store, max-age=0");
     expect(response.headers.get("pragma")).toBe("no-cache");
     expect(await response.json()).toEqual({ sessionToken: "opaque-encrypted-session", chunkSize: 1_048_576 });
+    expect(createSupabaseServerClientMock).toHaveBeenCalledWith(expect.objectContaining({
+      deadlineAt: expect.any(Number),
+      requestTimeoutMs: 8_000,
+    }));
+    expect(getDriveAccessTokenMock).toHaveBeenCalledWith(expect.objectContaining({
+      ownerId: "owner-A",
+      deadlineAt: expect.any(Number),
+    }));
+    expect(initiateResumablePdfUploadMock).toHaveBeenCalledWith(expect.objectContaining({
+      accessToken: "drive-access-token",
+      fileName: "Physics.pdf",
+      fileSizeBytes: 1234,
+      deadlineAt: expect.any(Number),
+    }));
     expect(initiateResumablePdfUploadMock).toHaveBeenCalledOnce();
   });
 

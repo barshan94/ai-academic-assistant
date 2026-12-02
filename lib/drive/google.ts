@@ -362,6 +362,7 @@ export async function initiateResumablePdfUpload(input: {
   accessToken: string;
   fileName: string;
   fileSizeBytes: number;
+  deadlineAt?: number;
 }) {
   const response = await fetch(
     "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,webViewLink,size",
@@ -375,7 +376,7 @@ export async function initiateResumablePdfUpload(input: {
       },
       body: JSON.stringify({ name: input.fileName, mimeType: "application/pdf" }),
       cache: "no-store",
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(getRemainingRequestTimeoutMs(20_000, input.deadlineAt)),
     redirect: "error",
     },
   );
