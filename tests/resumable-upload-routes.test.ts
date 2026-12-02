@@ -561,12 +561,13 @@ describe("resumable upload route security boundaries", () => {
 
     expect(response.status).toBe(502);
     expect(createSupabaseServiceRoleClientMock).not.toHaveBeenCalled();
-    expect(downloadOriginalPdfFromDriveMock).toHaveBeenCalledWith({
+    expect(downloadOriginalPdfFromDriveMock).toHaveBeenCalledWith(expect.objectContaining({
       accessToken: "drive-access-token",
       driveFileId: "drive-file-wrong-checksum",
       expectedSizeBytes: 1234,
       expectedSha256: "a".repeat(64),
-    });
+      deadlineAt: expect.any(Number),
+    }));
     expect(deleteDriveFileMock).not.toHaveBeenCalled();
   });
 

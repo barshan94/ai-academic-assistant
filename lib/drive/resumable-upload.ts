@@ -52,13 +52,13 @@ export async function readDriveUploadChunk(body: ReadableStream<Uint8Array> | nu
     void reader.cancel().catch(() => undefined);
   };
 
-  if (signal?.aborted) {
-    cancelReader();
-    throw new Error("Upload chunk read timed out.");
-  }
   signal?.addEventListener("abort", cancelReader, { once: true });
 
   try {
+    if (signal?.aborted) {
+      await reader.cancel().catch(() => undefined);
+      throw new Error("Upload chunk read timed out.");
+    }
     while (true) {
       if (signal?.aborted) throw new Error("Upload chunk read timed out.");
       const result = await reader.read();

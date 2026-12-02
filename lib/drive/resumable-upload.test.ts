@@ -88,6 +88,19 @@ describe("bounded upload body reader", () => {
     await expect(readDriveUploadChunk(body)).rejects.toThrow("1 MB server limit");
   });
 
+  it("releases the reader lock when the deadline signal is already aborted", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const body = new ReadableStream<Uint8Array>({
+      start(streamController) {
+        streamController.enqueue(new Uint8Array([1]));
+      },
+    });
+
+    await expect(readDriveUploadChunk(body, controller.signal)).rejects.toThrow("timed out");
+    expect(body.locked).toBe(false);
+  });
+
   it("cancels a stalled chunk body when its shared deadline signal aborts", async () => {
     const controller = new AbortController();
     let cancelCalled = false;
