@@ -227,10 +227,11 @@ describe("resumable upload route security boundaries", () => {
     expect(await response.json()).toEqual({
       nextOffset: 1234, complete: true, documentId: "document-recovered", duplicate: false,
     });
-    expect(downloadOriginalPdfFromDriveMock).toHaveBeenCalledWith({
+    expect(downloadOriginalPdfFromDriveMock).toHaveBeenCalledWith(expect.objectContaining({
       accessToken: "drive-access-token", driveFileId: "drive-file-recovered",
       expectedSizeBytes: 1234, expectedSha256: "a".repeat(64),
-    });
+      deadlineAt: expect.any(Number),
+    }));
     expect(registerRpcMock).toHaveBeenCalledOnce();
   });
 
@@ -255,13 +256,22 @@ describe("resumable upload route security boundaries", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store, max-age=0");
     expect(response.headers.get("pragma")).toBe("no-cache");
+    expect(createSupabaseServerClientMock).toHaveBeenCalledWith(expect.objectContaining({
+      deadlineAt: expect.any(Number),
+      requestTimeoutMs: 8_000,
+    }));
+    expect(getDriveAccessTokenMock).toHaveBeenCalledWith(expect.objectContaining({
+      ownerId: "owner-A",
+      deadlineAt: expect.any(Number),
+    }));
     expect(await response.json()).toEqual({ nextOffset: 1000, complete: false });
-    expect(sendResumablePdfChunkMock).toHaveBeenCalledWith({
+    expect(sendResumablePdfChunkMock).toHaveBeenCalledWith(expect.objectContaining({
       accessToken: "drive-access-token",
       sessionUri: validSession.sessionUri,
       contentRange: "bytes */1234",
       bytes: new Uint8Array(),
-    });
+      deadlineAt: expect.any(Number),
+    }));
     expect(createSupabaseServiceRoleClientMock).not.toHaveBeenCalled();
   });
 
@@ -295,6 +305,7 @@ describe("resumable upload route security boundaries", () => {
       accessToken: "drive-access-token",
       sessionUri: validSession.sessionUri,
       contentRange: "bytes 43-1048618/2097152",
+      deadlineAt: expect.any(Number),
     });
     expect(sent.bytes).toHaveLength(1_048_576);
   });
@@ -507,12 +518,18 @@ describe("resumable upload route security boundaries", () => {
       documentId: "document-123",
       duplicate: false,
     });
-    expect(downloadOriginalPdfFromDriveMock).toHaveBeenCalledWith({
+    expect(downloadOriginalPdfFromDriveMock).toHaveBeenCalledWith(expect.objectContaining({
       accessToken: "drive-access-token",
       driveFileId: "drive-file-123",
       expectedSizeBytes: 1234,
       expectedSha256: "a".repeat(64),
+      deadlineAt: expect.any(Number),
+    }));
+    expect(createSupabaseServiceRoleClientMock).toHaveBeenCalledWith({
+      deadlineAt: expect.any(Number),
+      requestTimeoutMs: 8_000,
     });
+    expect(getDriveAccessTokenMock).toHaveBeenCalledOnce();
     expect(registerRpcMock).toHaveBeenCalledWith("register_uploaded_document", {
       p_owner_id: "owner-A",
       p_file_name: "Physics.pdf",
@@ -581,7 +598,7 @@ describe("resumable upload route security boundaries", () => {
       error: "The upload could not be completed. Resume the same file to check the last confirmed byte.",
     });
     expect(createSupabaseServiceRoleClientMock).not.toHaveBeenCalled();
-    expect(deleteDriveFileMock).toHaveBeenCalledWith("drive-access-token", "drive-file-wrong-size");
+    expect(deleteDriveFileMock).toHaveBeenCalledWith("drive-access-token", "drive-file-wrong-size", expect.any(Number));
   });
 
 
@@ -660,7 +677,7 @@ describe("resumable upload route security boundaries", () => {
       documentId: "existing-document",
       duplicate: true,
     });
-    expect(deleteDriveFileMock).toHaveBeenCalledWith("drive-access-token", "drive-file-duplicate-copy");
+    expect(deleteDriveFileMock).toHaveBeenCalledWith("drive-access-token", "drive-file-duplicate-copy", expect.any(Number));
   });
   it("returns a retryable response when the incoming chunk stream fails", async () => {
     logSafeOperationalEventMock.mockClear();

@@ -43,14 +43,26 @@ export function isValidDriveChunk(input: {
     && (end + 1 === total || input.byteLength % DRIVE_UPLOAD_GRANULARITY === 0);
 }
 
-export async function readDriveUploadChunk(body: ReadableStream<Uint8Array> | null) {
+export async function readDriveUploadChunk(body: ReadableStream<Uint8Array> | null, signal?: AbortSignal) {
   if (!body) return new Uint8Array();
   const reader = body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
+  const cancelReader = () => {
+    void reader.cancel().catch(() => undefined);
+  };
+
+  if (signal?.aborted) {
+    cancelReader();
+    throw new Error("Upload chunk read timed out.");
+  }
+  signal?.addEventListener("abort", cancelReader, { once: true });
+
   try {
     while (true) {
+      if (signal?.aborted) throw new Error("Upload chunk read timed out.");
       const result = await reader.read();
+      if (signal?.aborted) throw new Error("Upload chunk read timed out.");
       if (result.done) break;
       total += result.value.byteLength;
       if (total > DRIVE_UPLOAD_CHUNK_SIZE) {
@@ -60,6 +72,7 @@ export async function readDriveUploadChunk(body: ReadableStream<Uint8Array> | nu
       chunks.push(result.value);
     }
   } finally {
+    signal?.removeEventListener("abort", cancelReader);
     reader.releaseLock();
   }
   const output = new Uint8Array(total);

@@ -115,4 +115,19 @@ describe("Google Drive resumable upload transport", () => {
     })).rejects.toThrow("Invalid Google Drive upload session");
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("does not send a chunk after the shared upload deadline has expired", async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(sendResumablePdfChunk({
+      accessToken: "access-token",
+      sessionUri,
+      contentRange: "bytes */1234",
+      bytes: new Uint8Array(),
+      deadlineAt: Date.now() - 1,
+    })).rejects.toThrow("REQUEST_DEADLINE_EXCEEDED");
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

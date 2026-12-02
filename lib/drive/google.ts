@@ -87,15 +87,21 @@ export function getDriveScope() {
   return DRIVE_FILE_SCOPE;
 }
 
-export async function getDriveAccessToken() {
-  const supabase = await createSupabaseServerClient();
-  const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError || !user) throw new Error("You must sign in before using Google Drive.");
+export async function getDriveAccessToken(options: { ownerId?: string; deadlineAt?: number } = {}) {
+  const supabase = await createSupabaseServerClient(options.deadlineAt === undefined
+    ? {}
+    : { deadlineAt: options.deadlineAt, requestTimeoutMs: 8_000 });
+  let ownerId = options.ownerId;
+  if (!ownerId) {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) throw new Error("You must sign in before using Google Drive.");
+    ownerId = user.id;
+  }
 
   const { data, error } = await supabase
     .from("drive_connections")
     .select("encrypted_refresh_token,granted_scope")
-    .eq("owner_id", user.id)
+    .eq("owner_id", ownerId)
     .maybeSingle();
 
   if (error || !data?.encrypted_refresh_token) {
@@ -122,7 +128,7 @@ export async function getDriveAccessToken() {
       grant_type: "refresh_token",
     }),
     cache: "no-store",
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(getRemainingRequestTimeoutMs(20_000, options.deadlineAt)),
     redirect: "error",
   });
 
@@ -389,6 +395,7 @@ export async function sendResumablePdfChunk(input: {
   sessionUri: string;
   contentRange: string;
   bytes: Uint8Array;
+  deadlineAt?: number;
 }) {
   if (!isGoogleDriveUploadSessionUri(input.sessionUri)) {
     throw new Error("Invalid Google Drive upload session.");
@@ -403,7 +410,7 @@ export async function sendResumablePdfChunk(input: {
     },
     body: input.bytes.byteLength ? Buffer.from(input.bytes) : undefined,
     cache: "no-store",
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(getRemainingRequestTimeoutMs(30_000, input.deadlineAt)),
     redirect: "manual",
   });
 

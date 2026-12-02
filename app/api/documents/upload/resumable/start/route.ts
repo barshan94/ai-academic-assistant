@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
     }
     if (duplicate) return jsonNoStore({ duplicate: true }, { status: 409 });
 
-    const accessToken = await getDriveAccessToken();
+    const accessToken = await getDriveAccessToken({ ownerId: authenticatedUserId });
 
     let uploadAllowed: boolean | null = null;
     try {

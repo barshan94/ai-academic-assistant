@@ -6,9 +6,18 @@ import { decryptDriveUploadSession } from "@/lib/drive/crypto";
 import { getDriveAccessToken, sendResumablePdfChunk, deleteDriveFile, downloadOriginalPdfFromDrive, isGoogleDriveUploadSessionUri } from "@/lib/drive/google";
 import { isValidDriveChunk, parseDriveUploadOffset, readDriveUploadChunk } from "@/lib/drive/resumable-upload";
 import { MAX_UPLOAD_BYTES, MAX_DOCUMENT_PAGES, safeFileName } from "@/lib/documents/upload-limits";
+import { getRemainingRequestTimeoutMs } from "@/lib/http/request-deadline";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
+
+// Bound authentication, body reading, OAuth, Drive transfer and original-PDF
+// verification to 45 seconds. Keep a separate 12-second window for registration
+// or safe cleanup, leaving a small response margin inside the 60-second limit.
+const UPLOAD_PROCESSING_BUDGET_MS = 45_000;
+const UPLOAD_FINALIZATION_RESERVE_MS = 12_000;
+const UPLOAD_SUPABASE_REQUEST_TIMEOUT_MS = 8_000;
+const UPLOAD_BODY_READ_TIMEOUT_MS = 8_000;
 
 function jsonNoStore(body: unknown, init?: ResponseInit) {
   const headers = new Headers(init?.headers);
@@ -30,29 +39,33 @@ type UploadSession = {
 async function saveCompletedUpload(
   session: UploadSession,
   file: { id?: string; webViewLink?: string; mimeType?: string; size?: string },
+  accessToken: string,
+  processingDeadlineAt: number,
+  finalizationDeadlineAt: number,
 ) {
   if (!file.id) throw new Error("Google Drive completed the upload without returning a file ID.");
   if (file.mimeType !== "application/pdf" || Number(file.size) !== session.fileSizeBytes) {
-    const accessToken = await getDriveAccessToken();
-    await deleteDriveFile(accessToken, file.id);
+    await deleteDriveFile(accessToken, file.id, finalizationDeadlineAt);
     throw new Error("Google Drive returned a file with an unexpected type or size. The incomplete archive was removed.");
   }
 
-  // The checksum is supplied by the browser, so verify the bytes actually
-  // archived in Drive before persisting that checksum as trusted metadata.
-  // A lost response or transient download failure leaves the Drive object in
-  // place; retrying the status query can safely reconcile the completed upload.
-  const accessToken = await getDriveAccessToken();
+  // Reuse the already refreshed owner token. The original bytes must be
+  // verified within the same processing deadline before trusted metadata is
+  // registered; a timeout leaves the Drive object available for status retry.
   await downloadOriginalPdfFromDrive({
     accessToken,
     driveFileId: file.id,
     expectedSizeBytes: session.fileSizeBytes,
     expectedSha256: session.sha256,
+    deadlineAt: processingDeadlineAt,
   });
 
-  // This client is server-only. The caller's session was verified before the
-  // route reached this function; authenticated users cannot call the RPC.
-  const serviceRoleSupabase = createSupabaseServiceRoleClient();
+  // Registration gets a bounded finalization window. If its response is lost,
+  // preserve the Drive object and let a later status query reconcile the RPC.
+  const serviceRoleSupabase = createSupabaseServiceRoleClient({
+    deadlineAt: finalizationDeadlineAt,
+    requestTimeoutMs: UPLOAD_SUPABASE_REQUEST_TIMEOUT_MS,
+  });
   const { data: registrations, error: registrationError } = await serviceRoleSupabase.rpc("register_uploaded_document", {
     p_owner_id: session.ownerId,
     p_file_name: session.fileName,
@@ -75,8 +88,7 @@ async function saveCompletedUpload(
   }
 
   if (registration.duplicate && registration.stored_drive_file_id !== file.id) {
-    const accessToken = await getDriveAccessToken();
-    await deleteDriveFile(accessToken, file.id);
+    await deleteDriveFile(accessToken, file.id, finalizationDeadlineAt);
   }
 
   return {
@@ -108,9 +120,15 @@ export async function POST(request: NextRequest) {
     return jsonNoStore({ error: "Forbidden" }, { status: 403 });
   }
 
+  const processingDeadlineAt = Date.now() + UPLOAD_PROCESSING_BUDGET_MS;
+  const finalizationDeadlineAt = processingDeadlineAt + UPLOAD_FINALIZATION_RESERVE_MS;
+
   let authenticatedUserId: string;
   try {
-    const supabase = await createSupabaseServerClient();
+    const supabase = await createSupabaseServerClient({
+      deadlineAt: processingDeadlineAt,
+      requestTimeoutMs: UPLOAD_SUPABASE_REQUEST_TIMEOUT_MS,
+    });
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) return jsonNoStore({ error: "Sign in to continue this upload." }, { status: 401 });
     authenticatedUserId = user.id;
@@ -145,7 +163,10 @@ export async function POST(request: NextRequest) {
 
   let bytes: Uint8Array;
   try {
-    bytes = await readDriveUploadChunk(request.body);
+    bytes = await readDriveUploadChunk(
+      request.body,
+      AbortSignal.timeout(getRemainingRequestTimeoutMs(UPLOAD_BODY_READ_TIMEOUT_MS, processingDeadlineAt)),
+    );
   } catch (error) {
     if (error instanceof Error && error.message === "Upload chunk exceeds the 1 MB server limit.") {
       return jsonNoStore({ error: error.message }, { status: 413 });
@@ -171,12 +192,16 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const accessToken = await getDriveAccessToken();
+    const accessToken = await getDriveAccessToken({
+      ownerId: authenticatedUserId,
+      deadlineAt: processingDeadlineAt,
+    });
     const result = await sendResumablePdfChunk({
       accessToken,
       sessionUri: session.sessionUri,
       contentRange,
       bytes,
+      deadlineAt: processingDeadlineAt,
     });
 
     if (result.status === 308) {
@@ -186,7 +211,13 @@ export async function POST(request: NextRequest) {
       return jsonNoStore({ error: "Google Drive upload session expired. Start again." }, { status: 410 });
     }
     if (result.status === 200 || result.status === 201) {
-      const saved = await saveCompletedUpload(session, result.file ?? {});
+      const saved = await saveCompletedUpload(
+        session,
+        result.file ?? {},
+        accessToken,
+        processingDeadlineAt,
+        finalizationDeadlineAt,
+      );
       return jsonNoStore({ nextOffset: session.fileSizeBytes, complete: true, ...saved });
     }
     if (result.status === 429 || result.status >= 500) {
