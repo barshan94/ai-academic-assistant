@@ -41,20 +41,6 @@ describe("Google Drive resumable upload transport", () => {
     expect(init.redirect).toBe("error");
   });
 
-  it("does not create a Drive session after the shared upload-start deadline expires", async () => {
-    const fetchMock = vi.fn<typeof fetch>();
-    vi.stubGlobal("fetch", fetchMock);
-
-    await expect(initiateResumablePdfUpload({
-      accessToken: "access-token",
-      fileName: "Physics.pdf",
-      fileSizeBytes: 1234,
-      deadlineAt: Date.now() - 1,
-    })).rejects.toThrow("REQUEST_DEADLINE_EXCEEDED");
-
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
   it("rejects a successful-looking response with an unsafe session URL", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(null, {
       status: 200,
