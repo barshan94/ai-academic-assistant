@@ -32,3 +32,33 @@ describe("cross-spawn security floor", () => {
     expect(installed.filter((entry) => !isPatchedCrossSpawn(entry.version))).toEqual([]);
   });
 });
+
+function atLeastVersion(actual: string | undefined, minimum: string) {
+  if (!actual) return false;
+  const parse = (value: string) => {
+    const match = /^(\\d+)\\.(\\d+)\\.(\\d+)$/.exec(value);
+    return match ? match.slice(1).map(Number) : null;
+  };
+  const current = parse(actual);
+  const required = parse(minimum);
+  if (!current || !required) return false;
+  for (let index = 0; index < 3; index += 1) {
+    if (current[index] !== required[index]) return current[index] > required[index];
+  }
+  return true;
+}
+
+describe("Next.js security floor", () => {
+  const lockfile = JSON.parse(
+    readFileSync(resolve(process.cwd(), "package-lock.json"), "utf8"),
+  ) as Lockfile;
+  const installed = Object.entries(lockfile.packages ?? {})
+    .filter(([path]) => /(^|\\/)node_modules\\/(next|eslint-config-next)$/.test(path))
+    .map(([path, entry]) => ({ path, version: entry.version }));
+
+  it("keeps every installed Next.js runtime and lint integration at 15.5.29 or newer", () => {
+    expect(installed.some((entry) => entry.path.endsWith("/node_modules/next"))).toBe(true);
+    expect(installed.some((entry) => entry.path.endsWith("/node_modules/eslint-config-next"))).toBe(true);
+    expect(installed.filter((entry) => !atLeastVersion(entry.version, "15.5.29"))).toEqual([]);
+  });
+});
