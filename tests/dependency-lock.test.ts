@@ -36,7 +36,7 @@ describe("cross-spawn security floor", () => {
 function atLeastVersion(actual: string | undefined, minimum: string) {
   if (!actual) return false;
   const parse = (value: string) => {
-    const match = /^(\\d+)\\.(\\d+)\\.(\\d+)$/.exec(value);
+    const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(value);
     return match ? match.slice(1).map(Number) : null;
   };
   const current = parse(actual);
@@ -53,7 +53,7 @@ describe("Next.js security floor", () => {
     readFileSync(resolve(process.cwd(), "package-lock.json"), "utf8"),
   ) as Lockfile;
   const installed = Object.entries(lockfile.packages ?? {})
-    .filter(([path]) => /(^|\\/)node_modules\\/(next|eslint-config-next)$/.test(path))
+    .filter(([path]) => /(^|\/)node_modules\/(next|eslint-config-next)$/.test(path))
     .map(([path, entry]) => ({ path, version: entry.version }));
 
   it("keeps every installed Next.js runtime and lint integration at 15.5.29 or newer", () => {
