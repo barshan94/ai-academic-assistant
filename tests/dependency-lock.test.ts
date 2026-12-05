@@ -57,8 +57,12 @@ describe("Next.js security floor", () => {
     .map(([path, entry]) => ({ path, version: entry.version }));
 
   it("keeps every installed Next.js runtime and lint integration at 15.5.29 or newer", () => {
-    expect(installed.some((entry) => entry.path.endsWith("/node_modules/next"))).toBe(true);
-    expect(installed.some((entry) => entry.path.endsWith("/node_modules/eslint-config-next"))).toBe(true);
+    const hasPackage = (name: string) => installed.some(
+      (entry) => entry.path === `node_modules/${name}`
+        || entry.path.endsWith(`/node_modules/${name}`),
+    );
+    expect(hasPackage("next")).toBe(true);
+    expect(hasPackage("eslint-config-next")).toBe(true);
     expect(installed.filter((entry) => !atLeastVersion(entry.version, "15.5.29"))).toEqual([]);
   });
 });
