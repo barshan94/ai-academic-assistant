@@ -75,9 +75,13 @@ describe("minimatch security floor", () => {
     .filter(([path]) => /(^|\\/)node_modules\\/minimatch$/.test(path))
     .map(([path, entry]) => ({ path, version: entry.version }));
 
-  it("keeps every installed minimatch copy outside the December 2026 cache-poisoning advisory range", () => {
+  it("keeps every installed minimatch 11.x copy at 11.0.10 or newer", () => {
+    const isSafe = (version: string | undefined) => {
+      if (!version) return false;
+      const major = Number(version.split(".")[0]);
+      return major < 11 || atLeastVersion(version, "11.0.10");
+    };
     expect(installed.length).toBeGreaterThan(0);
-    expect(installed.filter((entry) => !atLeastVersion(entry.version, "11.0.10")
-      && !atLeastVersion("11.0.10", entry.version ?? ""))).toEqual([]);
+    expect(installed.filter((entry) => !isSafe(entry.version))).toEqual([]);
   });
 });
