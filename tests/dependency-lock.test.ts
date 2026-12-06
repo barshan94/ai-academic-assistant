@@ -66,3 +66,18 @@ describe("Next.js security floor", () => {
     expect(installed.filter((entry) => !atLeastVersion(entry.version, "15.5.29"))).toEqual([]);
   });
 });
+
+describe("minimatch security floor", () => {
+  const lockfile = JSON.parse(
+    readFileSync(resolve(process.cwd(), "package-lock.json"), "utf8"),
+  ) as Lockfile;
+  const installed = Object.entries(lockfile.packages ?? {})
+    .filter(([path]) => /(^|\\/)node_modules\\/minimatch$/.test(path))
+    .map(([path, entry]) => ({ path, version: entry.version }));
+
+  it("keeps every installed minimatch copy outside the December 2026 cache-poisoning advisory range", () => {
+    expect(installed.length).toBeGreaterThan(0);
+    expect(installed.filter((entry) => !atLeastVersion(entry.version, "11.0.10")
+      && !atLeastVersion("11.0.10", entry.version ?? ""))).toEqual([]);
+  });
+});
