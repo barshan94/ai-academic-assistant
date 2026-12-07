@@ -72,7 +72,7 @@ describe("minimatch security floor", () => {
     readFileSync(resolve(process.cwd(), "package-lock.json"), "utf8"),
   ) as Lockfile;
   const installed = Object.entries(lockfile.packages ?? {})
-    .filter(([path]) => /(^|\\/)node_modules\\/minimatch$/.test(path))
+    .filter(([path]) => /(^|\/)node_modules\/minimatch$/.test(path))
     .map(([path, entry]) => ({ path, version: entry.version }));
 
   it("keeps every installed minimatch 11.x copy at 11.0.10 or newer", () => {
