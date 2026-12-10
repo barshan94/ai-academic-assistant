@@ -74,7 +74,7 @@ afterEach(() => {
 });
 
 describe("AI assistant route cost gate", () => {
-  it.each([undefined, "", "false", "TRUE", "1"])(
+  it.each([undefined, "", "false", "TRUE", "True", " true ", "1", "yes"])(
     "fails closed when AI_ENABLED is %s even if provider credentials exist",
     async (enabled) => {
       if (enabled === undefined) delete process.env.AI_ENABLED;
