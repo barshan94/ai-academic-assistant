@@ -153,6 +153,8 @@ describe("AI assistant route cost gate", () => {
     expect(response.status).toBe(422);
     expect(await response.json()).toMatchObject({ code: "QUESTION_NOT_APPROVED" });
     expect(fromMock).toHaveBeenCalledOnce();
+    expect(query.eq).toHaveBeenCalledWith("id", "23000000-0000-4000-8000-000000000001");
+    expect(query.eq).toHaveBeenCalledWith("owner_id", "13000000-0000-4000-8000-000000000001");
     expect(rpcMock).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
