@@ -158,4 +158,27 @@ describe("AI assistant route cost gate", () => {
     expect(rpcMock).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("does not reveal or process a saved question outside the authenticated owner's scope", async () => {
+    process.env.AI_ENABLED = "true";
+    const query = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+    };
+    fromMock.mockReturnValue(query);
+
+    const response = await POST(makeRequest({
+      task: "solve",
+      questionId: "23000000-0000-4000-8000-000000000099",
+      language: "english",
+    }));
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "Question not found in your library." });
+    expect(query.eq).toHaveBeenCalledWith("id", "23000000-0000-4000-8000-000000000099");
+    expect(query.eq).toHaveBeenCalledWith("owner_id", "13000000-0000-4000-8000-000000000001");
+    expect(rpcMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
