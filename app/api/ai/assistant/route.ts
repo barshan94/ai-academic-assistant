@@ -44,12 +44,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request. Check the question and options." }, { status: 400 });
   }
 
+  // Credentials alone must never enable provider calls. Keep this exact opt-in
+  // check before question reads and quota consumption so zero-cost mode fails closed.
+  if (process.env.AI_ENABLED !== "true") {
+    return NextResponse.json({
+      error: "AI generation is disabled. No provider request was made.",
+      code: "AI_DISABLED",
+    }, { status: 503 });
+  }
+
   const apiKey = process.env.AI_API_KEY;
   const model = process.env.AI_MODEL;
   const endpoint = process.env.AI_BASE_URL;
   if (!apiKey || !model || !endpoint) {
     return NextResponse.json({
-      error: "AI provider is not configured. Add a compatible provider's AI_BASE_URL, AI_API_KEY and AI_MODEL to the server environment. Use a provider with a free quota; this app does not enable paid inference automatically.",
+      error: "AI provider is not configured. Add a compatible provider's AI_BASE_URL, AI_API_KEY and AI_MODEL to the server environment only after approving provider use and its cost.",
       code: "AI_PROVIDER_NOT_CONFIGURED",
     }, { status: 503 });
   }
@@ -61,6 +70,12 @@ export async function POST(request: Request) {
       .select("question_text,subject,qualification,chapter,topic,review_status")
       .eq("id", body.questionId).eq("owner_id", user.id).maybeSingle();
     if (error || !question) return NextResponse.json({ error: "Question not found in your library." }, { status: 404 });
+    if (question.review_status !== "approved") {
+      return NextResponse.json({
+        error: "This saved question must be teacher-approved before it can be sent to the AI provider.",
+        code: "QUESTION_NOT_APPROVED",
+      }, { status: 422 });
+    }
     questionText = question.question_text;
     context = [question.subject, question.qualification, question.chapter, question.topic].filter(Boolean).join(" · ");
   }
