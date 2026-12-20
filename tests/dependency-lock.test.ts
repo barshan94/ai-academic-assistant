@@ -7,7 +7,7 @@ type Lockfile = { packages?: Record<string, LockPackage> };
 
 function isPatchedCrossSpawn(version: string | undefined) {
   if (!version) return false;
-  const match = /^(\\d+)\\.(\\d+)\\.(\\d+)$/.exec(version);
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
   if (!match) return false;
   const major = Number(match[1]);
   const minor = Number(match[2]);
@@ -23,7 +23,7 @@ describe("cross-spawn security floor", () => {
     readFileSync(resolve(process.cwd(), "package-lock.json"), "utf8"),
   ) as Lockfile;
   const installed = Object.entries(lockfile.packages ?? {})
-    .filter(([path]) => /(^|\\/)node_modules\\/cross-spawn$/.test(path))
+    .filter(([path]) => /(^|\/)node_modules\/cross-spawn$/.test(path))
     .map(([path, entry]) => ({ path, version: entry.version }));
 
   it("keeps every installed copy on a release containing the November 2026 Windows fixes", () => {
