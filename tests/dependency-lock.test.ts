@@ -18,7 +18,7 @@ function isPatchedCrossSpawn(version: string | undefined) {
     || (major === 6 && (minor > 0 || (minor === 0 && patch >= 10)));
 }
 
-describe("cross-spawn security floor", () => {
+describe("dependency security floors", () => {
   const lockfile = JSON.parse(
     readFileSync(resolve(process.cwd(), "package-lock.json"), "utf8"),
   ) as Lockfile;
@@ -26,8 +26,13 @@ describe("cross-spawn security floor", () => {
     .filter(([path]) => /(^|\/)node_modules\/cross-spawn$/.test(path))
     .map(([path, entry]) => ({ path, version: entry.version }));
 
-  it("keeps every installed copy on a release containing the November 2026 Windows fixes", () => {
+  it("keeps every installed cross-spawn copy on a release containing the November 2026 Windows fixes", () => {
     expect(installed.length).toBeGreaterThan(0);
     expect(installed.filter((entry) => !isPatchedCrossSpawn(entry.version))).toEqual([]);
+  });
+
+  it("keeps the production semver dependency on the patched ReDoS release", () => {
+    const productionSemver = lockfile.packages?.["node_modules/semver"]?.version;
+    expect(productionSemver).toBe("7.8.6");
   });
 });
