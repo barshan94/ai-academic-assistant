@@ -4,6 +4,10 @@ import { describe, expect, it } from "vitest";
 
 type LockPackage = { version?: string };
 type Lockfile = { packages?: Record<string, LockPackage> };
+type Manifest = {
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+};
 
 function isPatchedCrossSpawn(version: string | undefined) {
   if (!version) return false;
@@ -22,6 +26,9 @@ describe("dependency security floors", () => {
   const lockfile = JSON.parse(
     readFileSync(resolve(process.cwd(), "package-lock.json"), "utf8"),
   ) as Lockfile;
+  const manifest = JSON.parse(
+    readFileSync(resolve(process.cwd(), "package.json"), "utf8"),
+  ) as Manifest;
   const installed = Object.entries(lockfile.packages ?? {})
     .filter(([path]) => /(^|\/)node_modules\/cross-spawn$/.test(path))
     .map(([path, entry]) => ({ path, version: entry.version }));
@@ -39,5 +46,12 @@ describe("dependency security floors", () => {
   it("pins the framework and lint integration to the December 2026 security release", () => {
     expect(lockfile.packages?.["node_modules/next"]?.version).toBe("15.5.31");
     expect(lockfile.packages?.["node_modules/eslint-config-next"]?.version).toBe("15.5.31");
+    expect(manifest.dependencies?.next).toBe("15.5.31");
+    expect(manifest.devDependencies?.["eslint-config-next"]).toBe("15.5.31");
+    expect(lockfile.packages?.[""]?.version).toBe("0.1.0");
+    const nextArtifacts = Object.entries(lockfile.packages ?? {})
+      .filter(([path]) => path.startsWith("node_modules/@next/"));
+    expect(nextArtifacts.length).toBeGreaterThan(0);
+    expect(nextArtifacts.filter(([, entry]) => entry.version !== "15.5.31")).toEqual([]);
   });
 });
