@@ -35,4 +35,9 @@ describe("dependency security floors", () => {
     const productionSemver = lockfile.packages?.["node_modules/semver"]?.version;
     expect(productionSemver).toBe("7.8.6");
   });
+
+  it("pins the framework and lint integration to the December 2026 security release", () => {
+    expect(lockfile.packages?.["node_modules/next"]?.version).toBe("15.5.31");
+    expect(lockfile.packages?.["node_modules/eslint-config-next"]?.version).toBe("15.5.31");
+  });
 });
