@@ -14,7 +14,7 @@ The following exact package entries were present:
 |---|---:|---|---|
 | `node_modules/vite` | 8.3.5 | development | Update to a patched 8.3.x release; 8.3.8 is available |
 | `node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch` | 11.0.9 | development | Update to at least 11.0.25 for the Dec 25 compile-time DoS advisory |
-| `node_modules/@typescript-eslint/typescript-estree/node_modules/@isaacs/nonrecursive-glob-match` | inspect exact lock entry | development | Ensure patched 1.1.11 or later |
+| `node_modules/@isaacs/nonrecursive-glob-match` | 1.1.0 | development | Update to patched 1.1.11 or later |
 | Three nested `semver` copies | 6.3.1 | development | Update to at least 6.3.2 |
 | `node_modules/semver` | 7.8.6 | production | Meets the Dec 15 ReDoS fix |
 
