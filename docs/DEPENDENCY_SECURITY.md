@@ -1,6 +1,6 @@
 # Dependency Security Record
 
-**Last inspected:** 2026-12-26  
+**Last inspected:** 2026-12-27  
 **Branch:** `fix/patch-production-dependency-audit`  
 **Inspected lockfile blob:** `70eeada0d2b5265f0101a8bfca2c4d96788852be`
 
@@ -20,9 +20,22 @@ The following exact package entries were present:
 
 The Vite 8.3.5 finding is in the development toolchain. The critical remote-code-execution advisory applies when the Vite development server is explicitly exposed to a network; Vite 8.3.7 fixes that advisory and 8.3.8 is a later 8.3 release. Do not expose the development server with `--host 0.0.0.0` or an equivalent network binding while the locked version remains affected.
 
-The minimatch 11.0.9 entry is behind multiple later advisories. The Dec 25 compile-time CPU denial-of-service advisory identifies 11.0.25 as patched. A separate Dec 25 advisory identifies `@isaacs/nonrecursive-glob-match` 1.1.11 as patched and minimatch 11.0.23 as its package-level fix. Use a current patched minimatch release that includes the dependency fix, and verify the complete resolved tree rather than assuming a top-level version updates every nested copy.
+The minimatch 11.0.9 entry is behind multiple later advisories. The Dec 25 compile-time CPU denial-of-service advisory identifies 11.0.25 as patched. The public npm registry currently lists minimatch 11.0.27 and `@isaacs/nonrecursive-glob-match` 1.1.13; these are newer than the advisory fix floors. A separate Dec 25 advisory identifies `@isaacs/nonrecursive-glob-match` 1.1.11 as patched and minimatch 11.0.23 as its package-level fix. Use current compatible patched releases and verify the complete resolved tree rather than assuming a top-level version updates every nested copy.
 
 The three semver 6.3.1 copies are development-only. The Dec 15 semver advisory fixes the affected 6.x line in 6.3.2. The production semver 7.8.6 entry is already at its patched floor.
+
+## Exact-head CI evidence — 2026-12-27
+
+The current PR #10 head is `24734bb10b3e243a6a2711f99095c4640a862398`.
+
+- Foundation run [51882895273](https://github.com/barshan94/ai-academic-assistant/actions/runs/51882895273) completed successfully. Locked install, production-only audit, lint, type-check, 32 unit tests, and production build all completed successfully.
+- Secret scanning run [51882895261](https://github.com/barshan94/ai-academic-assistant/actions/runs/51882895261) completed successfully.
+- Authenticated two-account acceptance was skipped; it is not a pass.
+- Vercel Preview status for this exact SHA is successful: [deployment details](https://vercel.com/barshan-s-team/ai-academic-assistant/B56LdQPGjbEh18iJWeWw3HPV7jYm).
+
+**Important CI interpretation:** The full `npm audit` step returned exit code 1 and reported 3 development dependency vulnerabilities: minimatch 11.0.9 (GHSA-3924-r96c-gp9w), three semver 6.3.1 copies (GHSA-rfgr-cjwv-66j6), and Vite 8.3.5 (GHSA-p4f5-76q4-ffq7). The workflow marks this audit step `continue-on-error`, so the overall Foundation job is green even though the full-tree audit is not clean. The production-only audit found 0 vulnerabilities. Do not describe this commit as having a clean full dependency audit or as release-ready.
+
+The same logs show a non-fatal unused `_headers` lint warning in `lib/supabase/server.ts` and a CSS Autoprefixer warning for `end`; neither caused the build to fail. They are cleanup items, not substitutes for the dependency remediation.
 
 ## Primary advisory references
 
@@ -41,11 +54,11 @@ The three semver 6.3.1 copies are development-only. The Dec 15 semver advisory f
 3. Confirm `npm ci` succeeds from a clean checkout.
 4. Inspect the resolved tree with `npm ls vite minimatch @isaacs/nonrecursive-glob-match semver`.
 5. Run `npm audit --omit=dev` and the complete `npm audit`; preserve the JSON report as CI evidence.
-6. Keep the full dependency audit visible and tracked. The current Foundation workflow marks it `continue-on-error: true`, so its success badge alone is not evidence of a clean development dependency tree.
+6. Keep the full dependency audit visible and make it a blocking release gate only after the currently reported development dependency advisories are resolved. Until then, the current `continue-on-error` behavior must be stated clearly.
 7. Run lint, type-check, unit tests, build, secret scanning, and the exact-head Preview checks after lockfile regeneration.
 
 ## Current verification boundary
 
-At the inspected PR head, Foundation passed locked install, production audit, lint, type-check, unit tests and build; secret scanning passed; authenticated browser acceptance was skipped. Those results predate this documentation commit and must not be carried forward to its new head.
+The exact PR #10 head listed above passed the Foundation job and secret scan, and its Preview status is successful. The full development dependency audit nevertheless failed as described above; authenticated two-account acceptance was skipped. These are distinct results and must not be collapsed into a single "all checks passed" statement.
 
 No dependency remediation for the newly identified Vite/minimatch/semver-6 entries is claimed by this document. No hosted service, database, migration history, secret, worker, production configuration, or paid resource is changed by documenting these findings.
