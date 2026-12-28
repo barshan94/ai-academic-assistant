@@ -1,6 +1,6 @@
 # Dependency Security Record
 
-**Last inspected:** 2026-12-27  
+**Last inspected:** 2026-12-28  
 **Branch:** `fix/patch-production-dependency-audit`  
 **Inspected lockfile blob:** `70eeada0d2b5265f0101a8bfca2c4d96788852be`
 
@@ -12,7 +12,7 @@ The following exact package entries were present:
 
 | Package path | Locked version | Scope | Required action |
 |---|---:|---|---|
-| `node_modules/vite` | 8.3.5 | development | Update to a patched 8.3.x release; 8.3.8 is available |
+| `node_modules/vite` | 8.3.5 | development | Update to a patched 8.3.x release (8.3.7 fixes the cited advisory); Vite 8.4.6 was the latest stable release observed on Dec 24, 2026, but compatibility must be verified before selecting it |
 | `node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch` | 11.0.9 | development | Update to at least 11.0.25 for the Dec 25 compile-time DoS advisory |
 | `node_modules/@isaacs/nonrecursive-glob-match` | 1.1.0 | development | Update to patched 1.1.11 or later |
 | Three nested `semver` copies | 6.3.1 | development | Update to at least 6.3.2 |
@@ -26,12 +26,12 @@ The three semver 6.3.1 copies are development-only. The Dec 15 semver advisory f
 
 ## Exact-head CI evidence — 2026-12-27
 
-The current PR #10 head is `24734bb10b3e243a6a2711f99095c4640a862398`.
+The current PR #10 head is `502aeec9f5e7562a38ab0ca592ce92019f4ddc34`. The lockfile itself is unchanged from the inspected blob above; the intervening commit updates this security record.
 
-- Foundation run [51882895273](https://github.com/barshan94/ai-academic-assistant/actions/runs/51882895273) completed successfully. Locked install, production-only audit, lint, type-check, 32 unit tests, and production build all completed successfully.
-- Secret scanning run [51882895261](https://github.com/barshan94/ai-academic-assistant/actions/runs/51882895261) completed successfully.
-- Authenticated two-account acceptance was skipped; it is not a pass.
-- Vercel Preview status for this exact SHA is successful: [deployment details](https://vercel.com/barshan-s-team/ai-academic-assistant/B56LdQPGjbEh18iJWeWw3HPV7jYm).
+- Foundation run [52045298569](https://github.com/barshan94/ai-academic-assistant/actions/runs/52045298569) for the current head completed successfully. Locked install, production-only audit, lint, type-check, 32 unit tests, and production build all completed successfully.
+- Secret scanning run [52045298669](https://github.com/barshan94/ai-academic-assistant/actions/runs/52045298669) for the current head completed successfully.
+- Authenticated two-account acceptance run [52045298585](https://github.com/barshan94/ai-academic-assistant/actions/runs/52045298585) was skipped; it is not a pass.
+- Vercel Preview for this exact SHA is READY: [deployment details](https://vercel.com/barshan-s-team/ai-academic-assistant/CvLEc4oeQ58v59NfwXHu6PHe4L4W).
 
 **Important CI interpretation:** The full `npm audit` step returned exit code 1 and reported 3 development dependency vulnerabilities: minimatch 11.0.9 (GHSA-3924-r96c-gp9w), three semver 6.3.1 copies (GHSA-rfgr-cjwv-66j6), and Vite 8.3.5 (GHSA-p4f5-76q4-ffq7). The workflow marks this audit step `continue-on-error`, so the overall Foundation job is green even though the full-tree audit is not clean. The production-only audit found 0 vulnerabilities. Do not describe this commit as having a clean full dependency audit or as release-ready.
 
