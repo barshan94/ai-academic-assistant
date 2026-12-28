@@ -26,7 +26,7 @@ The three semver 6.3.1 copies are development-only. The Dec 15 semver advisory f
 
 ## Exact-head CI evidence — 2026-12-27
 
-The current PR #10 head is `502aeec9f5e7562a38ab0ca592ce92019f4ddc34`. The lockfile itself is unchanged from the inspected blob above; the intervening commit updates this security record.
+Immediately before this documentation-only refresh, PR #10 head was `502aeec9f5e7562a38ab0ca592ce92019f4ddc34`. The lockfile itself is unchanged from the inspected blob above; this record refresh does not change dependency files.
 
 - Foundation run [52045298569](https://github.com/barshan94/ai-academic-assistant/actions/runs/52045298569) for the current head completed successfully. Locked install, production-only audit, lint, type-check, 32 unit tests, and production build all completed successfully.
 - Secret scanning run [52045298669](https://github.com/barshan94/ai-academic-assistant/actions/runs/52045298669) for the current head completed successfully.
