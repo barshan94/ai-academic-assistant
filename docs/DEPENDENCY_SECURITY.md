@@ -1,6 +1,6 @@
 # Dependency Security Record
 
-**Last inspected:** 2026-12-28  
+**Last inspected:** 2026-12-29  
 **Branch:** `fix/patch-production-dependency-audit`  
 **Inspected lockfile blob:** `70eeada0d2b5265f0101a8bfca2c4d96788852be`
 
@@ -12,7 +12,7 @@ The following exact package entries were present:
 
 | Package path | Locked version | Scope | Required action |
 |---|---:|---|---|
-| `node_modules/vite` | 8.3.5 | development | Update to a patched 8.3.x release (8.3.7 fixes the cited advisory); Vite 8.4.6 was the latest stable release observed on Dec 24, 2026, but compatibility must be verified before selecting it |
+| `node_modules/vite` | 8.3.5 | development | Update to a patched 8.3.x release (8.3.7 fixes the cited advisory); Vite 8.4.6 is the current stable release observed on Dec 29, 2026; Vite 8.3.8 is the patched release in the existing 8.3 line |
 | `node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch` | 11.0.9 | development | Update to at least 11.0.25 for the Dec 25 compile-time DoS advisory |
 | `node_modules/@isaacs/nonrecursive-glob-match` | 1.1.0 | development | Update to patched 1.1.11 or later |
 | Three nested `semver` copies | 6.3.1 | development | Update to at least 6.3.2 |
@@ -20,9 +20,26 @@ The following exact package entries were present:
 
 The Vite 8.3.5 finding is in the development toolchain. The critical remote-code-execution advisory applies when the Vite development server is explicitly exposed to a network; Vite 8.3.7 fixes that advisory and 8.3.8 is a later 8.3 release. Do not expose the development server with `--host 0.0.0.0` or an equivalent network binding while the locked version remains affected.
 
-The minimatch 11.0.9 entry is behind multiple later advisories. The Dec 25 compile-time CPU denial-of-service advisory identifies 11.0.25 as patched. The public npm registry currently lists minimatch 11.0.27 and `@isaacs/nonrecursive-glob-match` 1.1.13; these are newer than the advisory fix floors. A separate Dec 25 advisory identifies `@isaacs/nonrecursive-glob-match` 1.1.11 as patched and minimatch 11.0.23 as its package-level fix. Use current compatible patched releases and verify the complete resolved tree rather than assuming a top-level version updates every nested copy.
+The minimatch 11.0.9 entry is behind multiple later advisories. The Dec 25 compile-time CPU denial-of-service advisory identifies 11.0.25 as patched. The public npm registry currently lists minimatch 11.0.28 and `@isaacs/nonrecursive-glob-match` 1.1.13; these are newer than the advisory fix floors. A separate Dec 25 advisory identifies `@isaacs/nonrecursive-glob-match` 1.1.11 as patched and minimatch 11.0.23 as its package-level fix. Use current compatible patched releases and verify the complete resolved tree rather than assuming a top-level version updates every nested copy.
 
 The three semver 6.3.1 copies are development-only. The Dec 15 semver advisory fixes the affected 6.x line in 6.3.2. The production semver 7.8.6 entry is already at its patched floor.
+
+## Fresh inspection — 2026-12-29
+
+The live PR #10 head remains `c5cc40d80d70fc9713e36af954e1ca79bf0d22ad`; no dependency lockfile change has been made since the inspected blob `70eeada0d2b5265f0101a8bfca2c4d96788852be`.
+
+The current npm registry lookup shows:
+- Vite latest stable: 8.4.6 (published Dec 25); the maintained 8.3 line has a patched 8.3.8 release. Prefer evaluating 8.3.8 first to minimize toolchain drift, then verify Vitest compatibility.
+- minimatch latest: 11.0.28 (published Dec 27); this is newer than the Dec 25 advisory fix floor 11.0.25.
+- `@isaacs/nonrecursive-glob-match` latest: 1.1.13 (published Dec 25); newer than the 1.1.11 fix floor.
+- semver 6.3.2 is the patched 6.x release; semver 7.8.6 remains the patched 7.x release.
+
+Lockfile dependency ownership was inspected directly:
+- Vite 8.3.5 is selected under Vitest 4.1.12's declared Vite peer range `^6.0.0 || ^7.0.0 || ^8.0.0`.
+- minimatch 11.0.9 is selected under `@typescript-eslint/typescript-estree` 8.73.0 (range `^11.0.1`).
+- semver 6.3.1 copies are selected by `eslint-plugin-import`, `eslint-plugin-react`, and `node-exports-info`; each declares `^6.3.1`, so 6.3.2 satisfies those ranges without a major-version change.
+
+This ownership evidence suggests a narrow, compatible resolution path, but it does not replace npm lockfile regeneration and test execution. The current runtime package graph is unchanged.
 
 ## Exact-head CI evidence — 2026-12-27
 
