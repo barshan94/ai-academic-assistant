@@ -79,3 +79,35 @@ The same logs show a non-fatal unused `_headers` lint warning in `lib/supabase/s
 The exact PR #10 head listed above passed the Foundation job and secret scan, and its Preview status is successful. The full development dependency audit nevertheless failed as described above; authenticated two-account acceptance was skipped. These are distinct results and must not be collapsed into a single "all checks passed" statement.
 
 No dependency remediation for the newly identified Vite/minimatch/semver-6 entries is claimed by this document. No hosted service, database, migration history, secret, worker, production configuration, or paid resource is changed by documenting these findings.
+
+
+## Superseding live verification — 2026-12-30
+
+This section supersedes earlier statements in this document that identify `c5cc40d` as the live PR #10 head or describe its Preview as queued. A fresh GitHub connector inspection on Dec 30 confirmed:
+
+- PR #10 remains open and draft, targets `main`, is not merged, and GitHub currently reports `mergeable: true`.
+- Current PR #10 head is `f05feba818def4470c09f5284cea7608f3e7b90f`.
+- Current `package.json` blob is `23c3aa5b0e649a7ffc12cebab1be9d90b50ed672`.
+- Current `package-lock.json` blob remains `70eeada0d2b5265f0101a8bfca2c4d96788852be`; no dependency resolution change has been made on this head.
+- Current Foundation workflow run [52435273626](https://github.com/barshan94/ai-academic-assistant/actions/runs/52435273626) completed successfully.
+- Current secret scan [52435273584](https://github.com/barshan94/ai-academic-assistant/actions/runs/52435273584) completed successfully.
+- Authenticated browser acceptance [52435273654](https://github.com/barshan94/ai-academic-assistant/actions/runs/52435273654) was skipped, not passed.
+- Vercel Preview for exact SHA `f05feba818def4470c09f5284cea7608f3e7b90f` is READY: [deployment details](https://vercel.com/barshan-s-team/ai-academic-assistant/F7WuYaGSVzGzDv5tWmV4aqcj89up).
+
+The exact current lockfile entries were re-parsed:
+- `node_modules/vite`: 8.3.5, development-only.
+- `node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch`: 11.0.9, development-only.
+- `node_modules/@isaacs/nonrecursive-glob-match`: 1.1.0, development-only.
+- Three nested development copies of semver: 6.3.1.
+- Root production semver: 7.8.6.
+- The root `node_modules/minimatch` entry is 3.1.5; it is not the affected 11.x entry described above.
+
+The latest public Vite advisory lookup on Dec 30 confirms CVE-2026-140097 is fixed in Vite 8.3.7 (and later supported releases); the current 8.3.5 lock entry is below that fix. This critical advisory requires the Vite dev server to be explicitly network-exposed for the described RCE path. See [GitHub advisory GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7) and [Vite's published advisories](https://github.com/vitejs/vite/security/advisories?state=published). Do not claim the full development dependency tree is clean: the lockfile has not changed and the prior exact-head audit reported three findings.
+
+Fresh PR state for the related security changes:
+- PR #7: open, not merged, Foundation passed, secret scanning passed; authenticated browser acceptance skipped.
+- PR #8: open, draft, not merged, Foundation failed, secret scanning passed; authenticated browser acceptance skipped.
+- PR #9: open, draft, not merged, Foundation failed, secret scanning passed; authenticated browser acceptance skipped.
+- PR #10: open, draft, not merged, Foundation and secret scanning passed on its current head; authenticated browser acceptance skipped.
+
+No dependency remediation, merge, hosted service operation, migration, worker dispatch, secret change, production configuration change, or Production deployment occurred in this verification update. The Vite/minimatch/semver-6 dependency fixes still require npm-generated lockfile regeneration and a clean install/audit/test run.
