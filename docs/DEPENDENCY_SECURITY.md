@@ -111,3 +111,38 @@ Fresh PR state for the related security changes:
 - PR #10: open, draft, not merged, Foundation and secret scanning passed on its current head; authenticated browser acceptance skipped.
 
 No dependency remediation, merge, hosted service operation, migration, worker dispatch, secret change, production configuration change, or Production deployment occurred in this verification update. The Vite/minimatch/semver-6 dependency fixes still require npm-generated lockfile regeneration and a clean install/audit/test run.
+
+## Exact-head verification — 2026-12-31
+
+Fresh GitHub inspection confirms PR #10 is open, draft, unmerged, and targets `main`. Its head is `4826da2a20e58a09e5f8de9e025585701f0fc2cc`. The branch currently reports mergeable.
+
+Exact-head workflow runs:
+- Foundation checks [52665166729](https://github.com/barshan94/ai-academic-assistant/actions/runs/52665166729): completed successfully.
+- Secret scanning [52665166665](https://github.com/barshan94/ai-academic-assistant/actions/runs/52665166665): completed successfully.
+- Authenticated browser acceptance [52665166669](https://github.com/barshan94/ai-academic-assistant/actions/runs/52665166669): skipped, not passed.
+
+The Foundation job log was inspected directly. It confirms:
+- `npm ci`: passed.
+- `npm audit --omit=dev`: found 0 vulnerabilities.
+- Complete `npm audit`: returned exit code 1 and reported 3 vulnerabilities (1 low, 1 moderate, 1 critical).
+- ESLint, TypeScript, tests, and production build: passed.
+- The complete audit step is marked `continue-on-error: true`; therefore the overall Foundation success does not mean the full dependency tree is clean.
+
+Exact full-audit findings in this run:
+- minimatch 11.0.6–11.0.9: GHSA-3924-r96c-gp9w, under `@typescript-eslint/typescript-estree`.
+- semver 6.0.0–6.3.1: GHSA-rfgr-cjwv-66j6, three nested copies under eslint-plugin-import, eslint-plugin-react, and node-exports-info.
+- Vite 8.3.0–8.3.6: GHSA-p4f5-76q4-ffq7, under node_modules/vite.
+
+Current branch files were fetched again:
+- `package.json` blob: `23c3aa5b0e649a7ffc12cebab1be9d90b50ed672`.
+- `package-lock.json` blob: `70eeada0d2b5265f0101a8bfca2c4d96788852be` (237,319 bytes).
+- The lockfile still contains Vite 8.3.5, nested minimatch 11.0.9, and three semver 6.3.1 copies. No dependency remediation is present.
+
+Vercel's GitHub deployment comment confirms the Preview for exact head `4826da2` is READY: [deployment](https://vercel.com/barshan-s-team/ai-academic-assistant/6BeScao9sHSgHGZDcJvteDnhaD54). This is a Preview only.
+
+Related security PRs were checked again:
+- PR #7 head `4a400117628700b744fbdfe3f3863b06b2d022d8`: open, not merged.
+- PR #8 head `0095131d21ef600c1ae9577bbf77041720a136df`: open draft, not merged; Foundation run [49960814221](https://github.com/barshan94/ai-academic-assistant/actions/runs/49960814221) failed at the production dependency audit; secret scanning passed; authenticated acceptance skipped.
+- PR #9 head `6a7be7383969616cd0d59408dbbc4bb0915bf7f8`: open draft, not merged; Foundation run [50211095674](https://github.com/barshan94/ai-academic-assistant/actions/runs/50211095674) failed at the production dependency audit; secret scanning passed; authenticated acceptance skipped.
+
+No source or lockfile change was made in this verification update. Do not transfer checks between commit SHAs. No PR was merged, no workflow was dispatched, and no hosted database, migration ledger, worker, secret, production configuration, or paid resource was changed.
