@@ -146,3 +146,29 @@ Related security PRs were checked again:
 - PR #9 head `6a7be7383969616cd0d59408dbbc4bb0915bf7f8`: open draft, not merged; Foundation run [50211095674](https://github.com/barshan94/ai-academic-assistant/actions/runs/50211095674) failed at the production dependency audit; secret scanning passed; authenticated acceptance skipped.
 
 No source or lockfile change was made in this verification update. Do not transfer checks between commit SHAs. No PR was merged, no workflow was dispatched, and no hosted database, migration ledger, worker, secret, production configuration, or paid resource was changed.
+
+
+## Exact-head verification — 2027-01-01
+
+Fresh GitHub inspection on Jan 1 confirms PR #10 remains open, draft, unmerged, and targets `main`. Its exact head is `3b2be01920d2bcc17bd03edd399aa1c02a3bca9f`. GitHub reports this PR head as mergeable; earlier mergeability-false statements are superseded.
+
+Exact-head workflow runs for `3b2be01`:
+- Foundation checks [52883762400](https://github.com/barshan94/ai-academic-assistant/actions/runs/52883762400): completed successfully. Its steps confirm pinned npm setup, `npm ci`, production audit, full-audit reporting step, ESLint, type-check, unit tests, and build all completed. The full audit step is configured `continue-on-error: true`; its green step conclusion must not be interpreted as a clean full audit. The prior exact lockfile audit evidence remains three development-tree advisories; no lockfile remediation is present.
+- Secret scanning [52883762343](https://github.com/barshan94/ai-academic-assistant/actions/runs/52883762343): completed successfully.
+- Two-account Supabase acceptance [52883762384](https://github.com/barshan94/ai-academic-assistant/actions/runs/52883762384): skipped, not passed.
+- Vercel Preview for exact SHA `3b2be01920d2bcc17bd03edd399aa1c02a3bca9f` is READY: [deployment details](https://vercel.com/barshan-s-team/ai-academic-assistant/3j1eaoYCwMotrHZxb5vFuWsvFWxz).
+
+Current PR #10 source files were fetched from the branch:
+- `package.json` blob: `23c3aa5b0e649a7ffc12cebab1be9d90b50ed672`.
+- `package-lock.json` blob: `70eeada0d2b5265f0101a8bfca2c4d96788852be`.
+- `docs/DEPENDENCY_SECURITY.md` before this append: `7828201876e025b2d8aa5150e8615398c46cc278`.
+The dependency manifest and lockfile remain unchanged. The lockfile still has Vite 8.3.5, nested minimatch 11.0.9, and three nested semver 6.3.1 copies. No dependency remediation is claimed.
+
+A more precise review of the historical Foundation job steps for PR #8 and PR #9 confirms both failures occurred at step 6, **Audit production dependencies**. All later lint, type-check, test, and build steps were skipped. Therefore those failures are production-audit blockers, not merely the development-only full-audit findings on PR #10:
+- PR #8 head `0095131d21ef600c1ae9577bbf77041720a136df`, run [49960814221](https://github.com/barshan94/ai-academic-assistant/actions/runs/49960814221).
+- PR #9 head `6a7be7383969616cd0d59408dbbc4bb0915bf7f8`, run [50211095674](https://github.com/barshan94/ai-academic-assistant/actions/runs/50211095674).
+Both PRs remain open and draft; no workflow was rerun.
+
+The latest Vite release policy says Vite 8.4 receives regular patches and Vite 8.3 remains a supported line for important fixes/security backports. The security target should be a patched release within a supported line, with the exact resolved dependency tree and compatibility verified after npm lockfile regeneration. See [Vite release policy](https://vite.dev/releases) and the [Next.js Dec 15, 2026 security release](https://nextjs.org/blog/december-2026-security-release).
+
+No PR was merged, no workflow was manually dispatched, and no hosted database, migration ledger, worker, secret, production configuration, user data, or paid resource was changed by this verification update.
