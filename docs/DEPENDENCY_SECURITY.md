@@ -196,3 +196,27 @@ The CI workflow currently uses Node.js 22 and installs npm 11.21.1 before `npm c
 The public Vite release policy checked Jan 2 confirms Vite 8.4 receives regular patches while 8.3 remains supported for important fixes and security backports: https://vite.dev/releases. The 8.3.7 fix floor for CVE-2026-140097 remains documented above. Prefer a compatible patched 8.3 release for the smallest toolchain change, then verify Vitest and the complete resolved graph. Source: https://github.com/advisories/GHSA-p4f5-76q4-ffq7.
 
 No dependency files were changed in this verification update. No PR was merged, no workflow was manually dispatched, and no hosted database, migration ledger, worker, secret, production configuration, user data or paid resource was changed.
+
+## Exact-head verification — 2027-01-02
+
+Fresh GitHub inspection on Jan 2 confirms PR #10 remains open, unmerged, and targets `main`. Its live head is `409fe3893e543ca1e51739786fd1c51a42afa221`.
+
+Current branch file identities:
+- `package.json`: `23c3aa5b0e649a7ffc12cebab1be9d90b50ed672`.
+- `package-lock.json`: `70eeada0d2b5265f0101a8bfca2c4d96788852be` (237,319 bytes).
+- `docs/DEPENDENCY_SECURITY.md` before this section: `fb76891ed2ba9b416bc590d69854f2f169401c56`.
+- `.github/workflows/ci.yml`: `5740edf3c6c1abc783e359c189eba6c6bf1794eb`.
+
+The manifest and lockfile are unchanged. The previously identified Vite 8.3.5, nested minimatch 11.0.9, three nested semver 6.3.1 copies and nonrecursive glob matcher 1.1.0 remain in the lockfile. No npm-generated remediation is present.
+
+Exact-head GitHub Actions for `409fe3893e543ca1e51739786fd1c51a42afa221`:
+- Foundation run [53074899079](https://github.com/barshan94/ai-academic-assistant/actions/runs/53074899079): completed successfully at 2027-01-01 02:19:32 UTC. The job steps confirm `npm ci`, production audit, full-audit reporting step, ESLint, TypeScript, tests and build all concluded successfully. **The full audit step is configured `continue-on-error: true`; a successful step conclusion is not proof of zero full-tree advisories.** Because the lockfile is unchanged, prior full-audit findings remain unresolved until a fresh audit JSON report proves otherwise.
+- Secret scanning [53074899138](https://github.com/barshan94/ai-academic-assistant/actions/runs/53074899138): completed successfully at 2027-01-01 02:19:03 UTC.
+- Authenticated two-account acceptance [53074899125](https://github.com/barshan94/ai-academic-assistant/actions/runs/53074899125): skipped; not a pass.
+- Exact-SHA Preview readiness was not independently confirmed during this run; do not infer it from an earlier SHA.
+
+The CI workflow currently uses Node.js 22 and installs npm 11.21.1 before `npm ci`. The full dependency audit remains non-blocking by design (comment references ERR-124). The production audit is blocking. Do not change the full audit to blocking until the complete lockfile is remediated and a clean full audit is demonstrated.
+
+The public Vite release policy checked Jan 2 confirms Vite 8.4 receives regular patches while 8.3 remains supported for important fixes and security backports: https://vite.dev/releases. The 8.3.7 fix floor for CVE-2026-140097 remains documented above. Prefer a compatible patched 8.3 release for the smallest toolchain change, then verify Vitest and the complete resolved graph. Source: https://github.com/advisories/GHSA-p4f5-76q4-ffq7.
+
+No dependency files were changed in this verification update. No PR was merged, no workflow was manually dispatched, and no hosted database, migration ledger, worker, secret, production configuration, user data or paid resource was changed.
